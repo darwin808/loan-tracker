@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Plus, Trash2, List } from "lucide-react";
 import { useCurrency } from "@/lib/currency";
+import { useImpersonation } from "@/lib/impersonation";
 import type { BillPaymentItem } from "@/lib/types";
 
 interface BreakdownPanelProps {
@@ -12,6 +13,7 @@ interface BreakdownPanelProps {
 
 export default function BreakdownPanel({ billId, date }: BreakdownPanelProps) {
   const { fmt, symbol, currency } = useCurrency();
+  const { apiFetch } = useImpersonation();
   const [items, setItems] = useState<BillPaymentItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -21,12 +23,12 @@ export default function BreakdownPanel({ billId, date }: BreakdownPanelProps) {
 
   const fetchItems = useCallback(async () => {
     try {
-      const res = await fetch(`/api/bill-payment-items?billId=${billId}&date=${date}`);
+      const res = await apiFetch(`/api/bill-payment-items?billId=${billId}&date=${date}`);
       if (res.ok) setItems(await res.json());
     } finally {
       setLoading(false);
     }
-  }, [billId, date]);
+  }, [apiFetch, billId, date]);
 
   useEffect(() => {
     fetchItems();
@@ -37,7 +39,7 @@ export default function BreakdownPanel({ billId, date }: BreakdownPanelProps) {
     if (!description.trim() || !amt || amt <= 0) return;
     setSubmitting(true);
     try {
-      const res = await fetch("/api/bill-payment-items", {
+      const res = await apiFetch("/api/bill-payment-items", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ billId, date, description: description.trim(), amount: amt }),
@@ -54,7 +56,7 @@ export default function BreakdownPanel({ billId, date }: BreakdownPanelProps) {
   };
 
   const handleDelete = async (itemId: number) => {
-    await fetch(`/api/bill-payment-items?id=${itemId}`, { method: "DELETE" });
+    await apiFetch(`/api/bill-payment-items?id=${itemId}`, { method: "DELETE" });
     await fetchItems();
   };
 
